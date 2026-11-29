@@ -55,6 +55,11 @@ def iso_date(value):
 
 def record(source, title, company, url, location, description, published, category="", job_type="", salary="", source_url=None, id_value=None, expiry=None):
     title = clean_text(title).strip()
+    company_text = clean_text(company).strip()
+    description_text = clean_text(description)
+    # Exclude the specific West Media Agency OnlyFans vacancy requested by the site owner.
+    if company_text.casefold() == "west media agency" and "onlyfans" in (title + " " + description_text).casefold():
+        return None
     url = str(url or "").strip()
     if not title or not url.startswith("https://"):
         return None
