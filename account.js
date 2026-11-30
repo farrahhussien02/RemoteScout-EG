@@ -63,7 +63,7 @@ async function showDashboard(){
  ensureModal();const who=user();if(!who){showAuth();return}
  dialog.innerHTML='<p class="rs-muted">Signed in as <strong>'+esc(who.username)+'</strong></p><div class="rs-dashboard-grid"><div class="rs-stat"><strong id="rsSavedCount">—</strong>Saved jobs</div><div class="rs-stat"><strong id="rsAppliedCount">—</strong>Marked applied</div></div><div class="rs-tabs"><button type="button" data-rs-action="tab" data-tab="saved" aria-selected="true">Saved jobs</button><button type="button" data-rs-action="tab" data-tab="applied">Applied jobs</button><button type="button" data-rs-action="tab" data-tab="preferences">My preferences</button></div><div id="rsDashboardContent"><p class="rs-muted">Loading your private tracker…</p></div><div class="rs-section"><button class="rs-secondary" type="button" data-rs-action="logout">Sign out</button></div><p class="rs-muted">Only this signed-in account can access these records. Applied status is manual; it is not confirmed by the employer.</p>';
  try{
-  const [tracker,pref]=await Promise.all([api('/api/tracker'),api('/api/preferences')]);preferences=pref.preferences||preferences;
+  const [tracker,pref]=await Promise.all([api('/api/tracker'),api('/api/preferences')]);preferences=pref.preferences||preferences;refreshCards();
   document.getElementById('rsSavedCount').textContent=tracker.saved.length;document.getElementById('rsAppliedCount').textContent=tracker.applied.length;
   renderTrackerTab('saved',tracker);
  }catch(error){message(error.message);if(error.message.toLowerCase().includes('session'))clearSession();document.getElementById('rsDashboardContent').innerHTML='<div class="rs-error">'+esc(error.message)+'</div>';}
