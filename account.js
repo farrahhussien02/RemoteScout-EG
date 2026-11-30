@@ -6,7 +6,8 @@ const USER_KEY='rs_session_user';
 const token=()=>sessionStorage.getItem(TOKEN_KEY)||'';
 const user=()=>{try{return JSON.parse(sessionStorage.getItem(USER_KEY)||'null')}catch{return null}};
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let preferences={categories:[],employment_types:[],experience_level:'any'};\nlet lastRecommendationSignature='';
+let preferences={categories:[],employment_types:[],experience_level:'any'};
+let lastRecommendationSignature='';
 let modal,dialog,notice;
 const types=[['full_time','Full-time'],['part_time','Part-time'],['freelance','Freelance'],['contract','Contract'],['internship','Internship'],['temporary','Temporary'],['other','Other']];
 async function api(path,options={}){
@@ -128,9 +129,14 @@ function scoreJob(job){
 }
 function renderRecommendations(){
  const host=document.getElementById('jobs');if(!host)return;
- host.querySelector('.rs-recommended')?.remove();
- if(!user()||(!preferences.categories.length&&!preferences.employment_types.length&&preferences.experience_level==='any'))return;
+ if(!user()||(!preferences.categories.length&&!preferences.employment_types.length&&preferences.experience_level==='any')){
+  host.querySelector('.rs-recommended')?.remove();lastRecommendationSignature='';return;
+ }
  const ranked=(window.RS_PUBLIC_JOBS||[]).map(job=>({job,score:scoreJob(job)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);
+ const signature=JSON.stringify([preferences,ranked.map(x=>x.job.id)]);
+ if(host.querySelector('.rs-recommended')&&signature===lastRecommendationSignature)return;
+ host.querySelector('.rs-recommended')?.remove();
+ lastRecommendationSignature=signature;
  if(!ranked.length)return;
  const section=document.createElement('section');section.className='rs-recommended';
  section.innerHTML='<div class="category-heading"><h2>Recommended for you</h2><span>Based on your preferences</span></div><p class="rs-recommended-note">Your preferences prioritize these matches. The full vacancy list remains available below.</p><div class="grid"></div>';
