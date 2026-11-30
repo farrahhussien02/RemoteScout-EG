@@ -147,14 +147,31 @@ app.post('/api/auth/login', async c => {
 app.post('/api/auth/recover', async c => {
   const {username,recovery_code,new_password} = await c.req.json().catch(()=>({}));
   if (typeof username !== 'string' || typeof recovery_code !== 'string' || typeof new_password !== 'string' || new_password.length < 10 || new_password.length > 128) return c.json({error:'Enter your username, recovery code, and a new password of at least 10 characters.'},400);
-  const result = await db(c.env).query('SELECT id,recovery_hash FROM users WHERE username=$1',[username]);
-  const user = result.rows[0];
-  if (!user || !(await verifySecret(recovery_code,user.recovery_hash))) return c.json({error:'The username or recovery code is incorrect.'},400);
-  const nextCode = randomToken(18);
-  const [passwordHash,recoveryHash] = await Promise.all([hashSecret(new_password),hashSecret(nextCode)]);
-  await db(c.env).query('UPDATE users SET password_hash=$1,recovery_hash=$2 WHERE id=$3',[passwordHash,recoveryHash,user.id]);
-  await db(c.env).query('DELETE FROM sessions WHERE user_id=$1',[user.id]);
-  return c.json({recovery_code:nextCode,message:'Password updated. Save your new recovery code; the previous one no longer works.'});
+
+  // Lock the account row so simultaneous recovery attempts cannot both consume
+  // the same recovery code. Password/code rotation and session revocation commit
+  // together, or none of them do.
+  const client = await db(c.env).connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query('SELECT id,recovery_hash FROM users WHERE username=$1 FOR UPDATE',[username]);
+    const user = result.rows[0];
+    if (!user || !(await verifySecret(recovery_code,user.recovery_hash))) {
+      await client.query('ROLLBACK');
+      return c.json({error:'The username or recovery code is incorrect.'},400);
+    }
+    const nextCode = randomToken(18);
+    const [passwordHash,recoveryHash] = await Promise.all([hashSecret(new_password),hashSecret(nextCode)]);
+    await client.query('UPDATE users SET password_hash=$1,recovery_hash=$2 WHERE id=$3',[passwordHash,recoveryHash,user.id]);
+    await client.query('DELETE FROM sessions WHERE user_id=$1',[user.id]);
+    await client.query('COMMIT');
+    return c.json({recovery_code:nextCode,message:'Password updated. Save your new recovery code; the previous one no longer works.'});
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 });
 app.post('/api/auth/logout', auth, async c => {
   await db(c.env).query('DELETE FROM sessions WHERE token_hash=$1',[c.get('sessionHash')]);
