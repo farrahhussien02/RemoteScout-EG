@@ -6,7 +6,7 @@ const USER_KEY='rs_session_user';
 const token=()=>sessionStorage.getItem(TOKEN_KEY)||'';
 const user=()=>{try{return JSON.parse(sessionStorage.getItem(USER_KEY)||'null')}catch{return null}};
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let preferences={categories:[],employment_types:[],experience_level:'any'};
+let preferences={categories:[],employment_types:[],experience_level:'any'};\nlet lastRecommendationSignature='';
 let modal,dialog,notice;
 const types=[['full_time','Full-time'],['part_time','Part-time'],['freelance','Freelance'],['contract','Contract'],['internship','Internship'],['temporary','Temporary'],['other','Other']];
 async function api(path,options={}){
