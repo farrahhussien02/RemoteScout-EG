@@ -16,7 +16,7 @@ async function api(path,options={}){
  if(token())headers.Authorization='Bearer '+token();
  const response=await fetch(API_BASE+path,{...options,headers});
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||'Request failed. Please try again.');
+ if(!response.ok){const error=new Error(data.error||'Request failed. Please try again.');error.status=response.status;throw error;}
  return data;
 }
 function setSession(data){sessionStorage.setItem(TOKEN_KEY,data.token);sessionStorage.setItem(USER_KEY,JSON.stringify(data.user));updateTrigger();}
@@ -66,7 +66,7 @@ async function showDashboard(){
   const [tracker,pref]=await Promise.all([api('/api/tracker'),api('/api/preferences')]);preferences=pref.preferences||preferences;refreshCards();
   document.getElementById('rsSavedCount').textContent=tracker.saved.length;document.getElementById('rsAppliedCount').textContent=tracker.applied.length;
   renderTrackerTab('saved',tracker);
- }catch(error){message(error.message);if(error.message.toLowerCase().includes('session'))clearSession();document.getElementById('rsDashboardContent').innerHTML='<div class="rs-error">'+esc(error.message)+'</div>';}
+ }catch(error){if(error.status===401){clearSession();message(error.message);showAuth('login');return;}message(error.message);document.getElementById('rsDashboardContent').innerHTML='<div class="rs-error">'+esc(error.message)+'</div>';}
 }
 let trackerCache={saved:[],applied:[]};
 function renderTrackerTab(tab,tracker=trackerCache){
@@ -116,7 +116,7 @@ async function handleCardAction(event){
   const kind=button.dataset.rsJobAction;
   await api('/api/tracker/'+kind,{method:'POST',body:JSON.stringify({job})});
   button.textContent=kind==='saved'?'Saved ✓':'Marked applied ✓';button.disabled=true;
- }catch(error){openModal();message(error.message);showAuth('login')}
+ }catch(error){if(error.status===401)clearSession();openModal();message(error.message);showAuth('login')}
 }
 function jobExperience(job){const text=(job.title+' '+job.description).toLowerCase();if(/senior|staff|principal|lead|director|head of/.test(text))return 'senior';if(/junior|entry.level|graduate|intern|associate|trainee/.test(text))return 'entry';return 'mid'}
 function categoryForJob(job){const card=[...document.querySelectorAll('#jobs .category-section .card')].find(c=>{const a=c.querySelector('.apply');return a&&a.href===job.url});return card?.closest('.category-section')?.dataset.categoryName||''}
