@@ -22,6 +22,7 @@ a{color:inherit}.wrap{max-width:1120px;margin:auto;padding:28px 22px 60px}.top{d
 @media(max-width:700px){.category-nav{right:12px;top:auto;bottom:18px;transform:none}.category-nav-btn{padding:10px 13px;font-size:12px}.category-heading h2{font-size:21px}}
 @media(max-width:700px){.wrap{padding:19px 15px 42px}.hero{padding:42px 0 20px}.filters{grid-template-columns:1fr 1fr}.filters .field:first-child{grid-column:1/-1}.grid{grid-template-columns:1fr}.searchbox{flex-wrap:wrap}.searchbox button{width:100%}.bar{align-items:flex-start;flex-direction:column}}
 </style>
+<link rel="stylesheet" href="./account.css">
 </head>
 <body>
 <div class="wrap">
@@ -273,7 +274,7 @@ async function loadJobs(){
  try{
   const response=await fetch(DATA_URL+'?v='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw new Error('Job snapshot is not published yet');
-  const data=await response.json();allJobs=Array.isArray(data.jobs)?data.jobs:[];allProjectJobs=Array.isArray(data.project_jobs)?data.project_jobs:[];
+  const data=await response.json();allJobs=Array.isArray(data.jobs)?data.jobs:[];window.RS_PUBLIC_JOBS=allJobs;allProjectJobs=Array.isArray(data.project_jobs)?data.project_jobs:[];
   updatedAt=data.updated_at;
   const cats=[...new Set(allJobs.map(jobCategory))].sort();
   document.getElementById('category').innerHTML='<option value="">All categories</option>'+cats.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
@@ -291,4 +292,6 @@ document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')r
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 loadJobs();
 </script>
+<script src="./api-config.js"></script>
+<script src="./account.js"></script>
 </body></html>
