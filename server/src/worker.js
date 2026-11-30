@@ -56,6 +56,17 @@ app.use('/api/*', cors({
 
 app.get('/health', c => c.json({ ok:true, service:'remote-scout-eg-api' }));
 
+// Safe connectivity check: confirms a query can run through Hyperdrive without
+// exposing connection details, database metadata, or user records.
+app.get('/health/database', async c => {
+  try {
+    await db(c.env).query('SELECT 1');
+    return c.json({ ok:true, service:'remote-scout-eg-api', database:'connected' });
+  } catch {
+    return c.json({ ok:false, service:'remote-scout-eg-api', database:'unavailable' },503);
+  }
+});
+
 app.post('/api/auth/register', async c => {
   const body = await c.req.json().catch(() => ({}));
   const { username, password } = body;
