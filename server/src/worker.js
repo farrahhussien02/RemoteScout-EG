@@ -2,10 +2,14 @@
 
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { bodyLimit } from 'hono/body-limit';
 import { Pool } from 'pg';
 
 const app = new Hono();
 const pools = new Map();
+// Best-effort per-isolate throttling. Cloudflare isolates do not share memory;
+// enforce a platform-level limit as a separate deployment step for full coverage.
+const rateBuckets = new Map();
 const encoder = new TextEncoder();
 const USER_RE = /^[a-zA-Z0-9_-]{3,24}$/;
 const ALLOWED_TYPES = new Set(['full_time','part_time','freelance','contract','internship','temporary','other']);
@@ -46,7 +50,38 @@ app.use('*', async (c, next) => {
   const allowed = (c.env.FRONTEND_ORIGIN || 'https://farrahhussien02.github.io').replace(/\/$/, '');
   if (origin && origin !== allowed) return c.json({ error:'Origin not allowed' },403);
   await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (c.req.path.startsWith('/api/')) c.header('Cache-Control', 'no-store');
 });
+
+// Reject oversized API payloads before parsing or storing user-supplied job snapshots.
+app.use('/api/*', bodyLimit({ maxSize: 20 * 1024 }));
+
+function throttle(limit, windowMs) {
+  return async (c, next) => {
+    const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+    const key = ip + ':' + c.req.path;
+    const now = Date.now();
+    let bucket = rateBuckets.get(key);
+    if (!bucket || now - bucket.startedAt >= windowMs) bucket = { startedAt: now, count: 0 };
+    bucket.count += 1;
+    rateBuckets.set(key, bucket);
+    if (rateBuckets.size > 5000) {
+      for (const [k, v] of rateBuckets) if (now - v.startedAt >= windowMs) rateBuckets.delete(k);
+      if (rateBuckets.size > 5000) rateBuckets.clear();
+    }
+    if (bucket.count > limit) return c.json({ error: 'Too many attempts. Please wait and try again.' }, 429);
+    await next();
+  };
+}
+
+app.use('/api/auth/*', throttle(10, 15 * 60 * 1000));
+app.use('/api/tracker/*', throttle(60, 60 * 1000));
+app.use('/api/preferences', throttle(60, 60 * 1000));
+
 app.use('/api/*', cors({
   origin: origin => origin,
   allowHeaders: ['Content-Type','Authorization'],
