@@ -1,4 +1,3 @@
-// Set this to the deployed Railway API origin after the backend is provisioned.
-// Example: https://your-service.up.railway.app
-// Never put database credentials or private API keys in this file.
-window.REMOTE_SCOUT_API_BASE = '';
+// Remote Scout EG account API — Cloudflare Worker origin.
+// This is a public API endpoint, not a secret. Never place database credentials or private keys here.
+window.REMOTE_SCOUT_API_BASE = 'https://remote-scout-eg-api.farrahhussien02.workers.dev';
