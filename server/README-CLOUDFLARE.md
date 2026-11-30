@@ -4,7 +4,7 @@ This Worker is the Cloudflare deployment entry point. It preserves the existing 
 
 ## Cloudflare setup (Free plan)
 
-1. Create a Hyperdrive configuration in the Cloudflare dashboard and connect it to the existing Neon PostgreSQL pooled connection string. Never put the raw database URL in GitHub or frontend code.
+1. Create a Hyperdrive configuration in the Cloudflare dashboard and connect it to the Neon PostgreSQL direct (non-pooled) connection string. Never put the raw database URL in GitHub or frontend code.
 2. Copy the Hyperdrive ID into `hyperdrive[0].id` in `wrangler.jsonc` (replace the placeholder).
 3. In the Worker settings, add `FRONTEND_ORIGIN=https://farrahhussien02.github.io` if not using the checked-in vars.
 4. Deploy from this `server` directory using `npm install` and `npm run deploy`.
