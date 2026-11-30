@@ -1,0 +1,31 @@
+name: Validate private account tracker
+on:
+  push:
+    branches: [feature/private-job-tracker]
+    paths:
+      - "account.js"
+      - "api-config.js"
+      - "server/**"
+      - ".github/workflows/validate-private-tracker.yml"
+  pull_request:
+    paths:
+      - "account.js"
+      - "api-config.js"
+      - "server/**"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check frontend JavaScript syntax
+        run: |
+          node --check account.js
+          node --check api-config.js
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm install --ignore-scripts
+      - name: Check backend JavaScript syntax
+        run: node --check server/src/index.js
