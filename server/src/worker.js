@@ -63,7 +63,9 @@ app.use('/api/*', bodyLimit({ maxSize: 20 * 1024 }));
 function throttle(limit, windowMs) {
   return async (c, next) => {
     const ip = c.req.header('CF-Connecting-IP') || 'unknown';
-    const key = ip + ':' + c.req.path;
+    // Share a bucket across variable job IDs so callers cannot evade the tracker limit by changing paths.
+    const routeGroup = c.req.path.startsWith('/api/auth/') ? '/api/auth/*' : c.req.path.startsWith('/api/tracker/') ? '/api/tracker/*' : c.req.path;
+    const key = ip + ':' + routeGroup;
     const now = Date.now();
     let bucket = rateBuckets.get(key);
     if (!bucket || now - bucket.startedAt >= windowMs) bucket = { startedAt: now, count: 0 };
@@ -136,7 +138,7 @@ async function auth(c, next) {
 }
 app.post('/api/auth/login', async c => {
   const {username,password} = await c.req.json().catch(()=>({}));
-  if (typeof username !== 'string' || typeof password !== 'string') return c.json({error:'Enter your username and password.'},400);
+  if (typeof username !== 'string' || !USER_RE.test(username) || typeof password !== 'string' || password.length < 10 || password.length > 128) return c.json({error:'Enter a valid username and a password of 10–128 characters.'},400);
   const result = await db(c.env).query('SELECT id,username,password_hash FROM users WHERE username=$1',[username]);
   const user = result.rows[0];
   if (!user || !(await verifySecret(password,user.password_hash))) return c.json({error:'Incorrect username or password.'},401);
@@ -146,7 +148,7 @@ app.post('/api/auth/login', async c => {
 });
 app.post('/api/auth/recover', async c => {
   const {username,recovery_code,new_password} = await c.req.json().catch(()=>({}));
-  if (typeof username !== 'string' || typeof recovery_code !== 'string' || typeof new_password !== 'string' || new_password.length < 10 || new_password.length > 128) return c.json({error:'Enter your username, recovery code, and a new password of at least 10 characters.'},400);
+  if (typeof username !== 'string' || !USER_RE.test(username) || typeof recovery_code !== 'string' || recovery_code.length < 16 || recovery_code.length > 64 || typeof new_password !== 'string' || new_password.length < 10 || new_password.length > 128) return c.json({error:'Enter a valid username, recovery code, and a new password of 10–128 characters.'},400);
 
   // Lock the account row so simultaneous recovery attempts cannot both consume
   // the same recovery code. Password/code rotation and session revocation commit
