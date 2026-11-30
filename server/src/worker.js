@@ -62,6 +62,8 @@ app.use('/api/*', bodyLimit({ maxSize: 20 * 1024 }));
 
 function throttle(limit, windowMs) {
   return async (c, next) => {
+    // Browser CORS preflight requests must not consume the user's API quota.
+    if (c.req.method === 'OPTIONS') return next();
     const ip = c.req.header('CF-Connecting-IP') || 'unknown';
     // Share a bucket across variable job IDs so callers cannot evade the tracker limit by changing paths.
     const routeGroup = c.req.path.startsWith('/api/auth/') ? '/api/auth/*' : c.req.path.startsWith('/api/tracker/') ? '/api/tracker/*' : c.req.path;
