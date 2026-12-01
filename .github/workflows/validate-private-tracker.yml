@@ -1,7 +1,7 @@
 name: Validate private account tracker
 on:
   push:
-    branches: [feature/private-job-tracker]
+    branches: [feature/test-api-isolation]
     paths:
       - "account.js"
       - "api-config.js"
@@ -28,4 +28,6 @@ jobs:
         working-directory: server
         run: npm install --ignore-scripts
       - name: Check backend JavaScript syntax
-        run: node --check server/src/index.js
+        run: |
+          node --check server/src/index.js
+          node --check server/src/worker.js
