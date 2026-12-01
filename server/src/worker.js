@@ -233,7 +233,18 @@ app.delete('/api/tracker/applied/:jobId', auth, async c => {
 });
 
 app.onError((err,c) => {
-  console.error('Remote Scout API error:',err.message);
-  return c.json({error:'Something went wrong. Please try again.'},500);
+  // Preserve browser-readable CORS headers on failed API requests as well as successful ones.
+  const origin = c.req.header('Origin');
+  const allowed = (c.env.FRONTEND_ORIGIN || 'https://farrahhussien02.github.io').replace(/\/$/, '');
+  console.error('Remote Scout API error:', err?.stack || err?.message || String(err));
+  const response = c.json({
+    error: 'Something went wrong. Please try again.',
+    diagnostic: err?.code || err?.name || 'UNKNOWN'
+  }, 500);
+  if (origin && origin === allowed) {
+    response.headers.set('Access-Control-Allow-Origin', origin);
+    response.headers.append('Vary', 'Origin');
+  }
+  return response;
 });
 export default { fetch: app.fetch };
