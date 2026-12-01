@@ -15,6 +15,14 @@ const USER_RE = /^[a-zA-Z0-9_-]{3,24}$/;
 const PBKDF2_ITERATIONS = 100000;
 const ALLOWED_TYPES = new Set(['full_time','part_time','freelance','contract','internship','temporary','other']);
 
+// Register CORS before every API middleware so even early errors retain browser-readable headers.
+app.use('/api/*', cors({
+  origin: origin => origin,
+  allowHeaders: ['Content-Type','Authorization'],
+  allowMethods: ['GET','POST','PUT','DELETE','OPTIONS'],
+  maxAge: 86400,
+}));
+
 function db(env) {
   if (!env.HYPERDRIVE?.connectionString) throw new Error('HYPERDRIVE binding is not configured');
   const key = env.HYPERDRIVE.connectionString;
@@ -87,13 +95,6 @@ function throttle(limit, windowMs) {
 app.use('/api/auth/*', throttle(10, 15 * 60 * 1000));
 app.use('/api/tracker/*', throttle(60, 60 * 1000));
 app.use('/api/preferences', throttle(60, 60 * 1000));
-
-app.use('/api/*', cors({
-  origin: origin => origin,
-  allowHeaders: ['Content-Type','Authorization'],
-  allowMethods: ['GET','POST','PUT','DELETE','OPTIONS'],
-  maxAge: 86400,
-}));
 
 app.get('/health', c => c.json({ ok:true, service:'remote-scout-eg-api' }));
 
