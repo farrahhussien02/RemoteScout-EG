@@ -1,4 +1,4 @@
-// Set this to the deployed Railway API origin after the backend is provisioned.
-// Example: https://your-service.up.railway.app
+// Cloudflare Worker preview API for feature/test-api-isolation.
+// Production stays disconnected until the production API is approved.
 // Never put database credentials or private API keys in this file.
-window.REMOTE_SCOUT_API_BASE = '';
+window.REMOTE_SCOUT_API_BASE = 'https://feature-test-api-isolation-remote-scout-eg-api.farrahhussien02.workers.dev';
