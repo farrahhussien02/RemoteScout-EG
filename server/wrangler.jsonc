@@ -14,5 +14,16 @@
   ],
   "vars": {
     "FRONTEND_ORIGIN": "https://farrahhussien02.github.io"
+  },
+  "previews": {
+    "hyperdrive": [
+      {
+        "binding": "HYPERDRIVE",
+        "id": "afc0dcd6dfed481b8d6446d5ac753af8"
+      }
+    ],
+    "vars": {
+      "FRONTEND_ORIGIN": "https://farrahhussien02.github.io"
+    }
   }
 }
