@@ -135,7 +135,14 @@ app.post('/api/auth/register', async c => {
 async function auth(c, next) {
   const match = /^Bearer\s+([A-Za-z0-9_-]{30,})$/.exec(c.req.header('Authorization') || '');
   if (!match) return c.json({error:'Please sign in to continue.'},401);
-  const result = await db(c.env).query('SELECT u.id,u.username,s.token_hash FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()',[await digest(match[1])]);
+  let result;
+  try {
+    const tokenHash = await digest(match[1]);
+    result = await db(c.env).query('SELECT u.id,u.username,s.token_hash FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()',[tokenHash]);
+  } catch (e) {
+    console.error('Remote Scout session validation failed:', e?.stack || e?.message || String(e));
+    return c.json({error:'Session validation failed.',diagnostic:e?.code || e?.name || 'AUTH_VALIDATION_ERROR'},500);
+  }
   if (!result.rowCount) return c.json({error:'Your session has expired. Please sign in again.'},401);
   c.set('user',safeUser(result.rows[0])); c.set('sessionHash',result.rows[0].token_hash);
   await next();
